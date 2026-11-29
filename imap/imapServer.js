@@ -65,7 +65,6 @@ function normalizeRemoteAddress(socket) {
 
 function create_connection(socket, database, secure) {
     const remoteAddress = normalizeRemoteAddress(socket);
-    const connectionsFromIP = connections.filter(conn => conn.remoteAddress === remoteAddress);
     const localIp = isLocalIP(remoteAddress);
 
     let geo;
@@ -79,13 +78,6 @@ function create_connection(socket, database, secure) {
 
             return;
         }
-    }
-
-    if (connectionsFromIP.length >= 10) { // Too many concurrent connections.
-        console.warn(`Too many concurrent connections from ${remoteAddress}`);
-        socket.destroy();
-
-        return;
     }
 
     if (isBlocked(remoteAddress)) { // Check if the ip is blocked.
