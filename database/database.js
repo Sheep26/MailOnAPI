@@ -48,13 +48,14 @@ export class DatabaseManager {
         const boundary = context.boundary ?? this.randStr(28);
         const headers = context.headers ?? {};
         const date = new Date(context.date).getTime() ?? Date.now();
+        const authentication = context.authentication;
 
         const mailbox = await this.getMailBoxUID(belongs_to, mail_box);
 
         if (!mailbox)
             return;
 
-        await db.execute('INSERT INTO emails (belongs_to, mail_to, mail_from, reply_to, bcc, cc, mail_id, message_id, html_format, subject, content, email_references, time, mail_box, flags, uid, in_reply_to, mime_version, charset, content_type, received, boundary, headers) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)', [
+        await db.execute('INSERT INTO emails (belongs_to, mail_to, mail_from, reply_to, bcc, cc, mail_id, message_id, html_format, subject, content, email_references, time, mail_box, flags, uid, in_reply_to, mime_version, charset, content_type, received, boundary, headers, authentication) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)', [
             belongs_to,
             to,
             from,
@@ -77,7 +78,8 @@ export class DatabaseManager {
             content_type,
             received,
             boundary,
-            headers
+            headers,
+            authentication
         ]);
 
         await this.incrementUIDNext(mailbox.belongs_to, mailbox.name);

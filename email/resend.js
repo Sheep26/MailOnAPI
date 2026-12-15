@@ -179,7 +179,8 @@ export class EmailResend extends Email {
                 received: data.headers['received'],
                 headers: data.headers,
                 boundary: boundary,
-                date: data.headers.date.replaceAll("\"", "")
+                date: data.headers.date.replaceAll("\"", ""),
+                authentication: data.authentication ?? null
             });
 
             await super.updateImap(user.email, mailbox.uid);
