@@ -150,14 +150,14 @@ export class SearchCommand extends Command {
 
                 case "BODY": {
                     const value = this.readArgument(criteria, () => position++);
-                    const content = this.database.getEmailContent(email.email_id);
+                    const content = await this.database.getEmailContent(email.email_id);
 
                     return email => this.contains(content, value);
                 }
 
                 case "TEXT": {
                     const value = this.readArgument(criteria, () => position++);
-                    const content = this.database.getEmailContent(email.email_id);
+                    const content = await this.database.getEmailContent(email.email_id);
 
                     return email => {
                         const fields = [email.mail_from, email.mail_to, email.subject, content];
@@ -397,6 +397,7 @@ export class SearchCommand extends Command {
     }
 
     async getEmailSize(email) {
+        email.content = await this.database.getEmailContent(email.email_id);
         const raw = await this.createRawEmail(email);
 
         return Buffer.byteLength(raw, "utf8");
