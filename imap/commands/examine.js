@@ -15,7 +15,7 @@ export class ExamineCommand extends Command {
             return this.connection.send(`${tag} NO Mailbox does not exist`);
 
         const emails = await this.database.getUsersEmails(this.connection.user.email);
-        const filtered_emails = emails.filter(email => email.mail_box == mailbox.uid && !email.flags.includes("\\Deleted"));
+        const filtered_emails = emails.filter(email => email.mail_box == mailbox.uid);
 
         const recent = filtered_emails.filter(email => email.recent);
         const unreadIndex = filtered_emails.findIndex(email => !this.hasFlag(email, "\\Seen"));
