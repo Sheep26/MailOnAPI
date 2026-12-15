@@ -65,10 +65,10 @@ export class ImapConnection {
         if (greeting)
             this.send(`* OK ${config.imapGreetings[crypto.randomInt(0, config.imapGreetings.length)]}`);
 
-        this.socket.on("data", (data) => {
+        this.socket.on("data", async (data) => {
             this.buffer += data.toString();
 
-            this.processBuffer();
+            await this.processBuffer();
         });
 
         this.socket.on("error", (error) => {
@@ -76,7 +76,7 @@ export class ImapConnection {
         });
     }
 
-    processBuffer() {
+    async processBuffer() {
         while (true) {
             const crlf = this.buffer.indexOf("\r\n");
             const lf = this.buffer.indexOf("\n");
@@ -88,16 +88,18 @@ export class ImapConnection {
 
             if (crlf !== -1 && (lf === -1 || crlf <= lf)) {
                 newLine = crlf;
+
                 this.newLine = "\r\n";
             } else {
                 newLine = lf;
+
                 this.newLine = "\n";
             }
 
             const line = this.buffer.slice(0, newLine + this.newLine.length);
-
             this.buffer = this.buffer.slice(newLine + this.newLine.length);
-            this.callListeners(line);
+
+            await this.callListeners(line);
         }
     }
 
