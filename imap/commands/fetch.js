@@ -16,12 +16,12 @@ export class FetchCommand extends Command {
 
         const sequence = args[0];
         const dataItem = this.flattenArgs(args.slice(1)).join(" ");
-        const emails = await this.database.getUsersEmails(this.connection.user.email);
 
-        const mailboxEmails = emails.filter(email => email.mail_box === this.connection.mailbox.uid).sort((a, b) => a.uid - b.uid);
+        const mailboxEmails = await this.database.getMailboxEmails(this.connection.user.email, this.connection.mailbox.uid);
         const selectedEmails = this.selectEmails(mailboxEmails, sequence, uid);
 
         for (const email of selectedEmails) {
+            const raw = await this.createRawEmail(email);
             const sequenceNumber = mailboxEmails.indexOf(email) + 1;
 
             const responseParts = [];
@@ -37,7 +37,6 @@ export class FetchCommand extends Command {
             }
 
             if (/\bRFC822\.SIZE\b/i.test(dataItem)) {
-                const raw = await this.createRawEmail(email);
                 let size = Buffer.byteLength(raw, "utf8");
 
                 responseParts.push(`RFC822.SIZE ${size}`);
@@ -47,18 +46,17 @@ export class FetchCommand extends Command {
                 const req = bodyMatch[1];
 
                 if (req == "") {
-                    const raw = await this.createRawEmail(email);
                     const size = Buffer.byteLength(raw, "utf8");
 
                     responseParts.push({type: "literal", name: "BODY[]", data: raw, size});
                 } else if (req == "TEXT") {
-                    const raw = await email.content;
+                    const content = await email.content;
 
                     const hasPartial = bodyMatch[3] !== undefined;
                     const start = hasPartial ? Number(bodyMatch[3]) : 0;
 
-                    const requestedLength = bodyMatch[3] !== undefined ? Number(bodyMatch[4]) : raw.length - start;
-                    const text = raw.slice(start, start + requestedLength);
+                    const requestedLength = bodyMatch[3] !== undefined ? Number(bodyMatch[4]) : content.length - start;
+                    const text = content.slice(start, start + requestedLength);
                     const size = Buffer.byteLength(text, "utf8");
 
                     responseParts.push({type: "literal", name: hasPartial ? `BODY[TEXT]<${start}>` : "BODY[TEXT]", data: text, size});
@@ -110,7 +108,6 @@ export class FetchCommand extends Command {
             }
 
             if (/\bRFC822\b/i.test(dataItem) && !/\bRFC822\.SIZE\b/i.test(dataItem)) {
-                const raw = await this.createRawEmail(email);
                 const size = Buffer.byteLength(raw, "utf8");
 
                 responseParts.push({type: "literal", name: "RFC822", data: raw, size});
@@ -165,7 +162,6 @@ export class FetchCommand extends Command {
                     this.connection.sendRaw(" ");
 
                 this.connection.sendRaw(part);
-
                 first = false;
             }
 

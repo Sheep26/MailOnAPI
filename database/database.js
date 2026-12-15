@@ -90,7 +90,25 @@ export class DatabaseManager {
     }
 
     async getUsersEmails(email) {
-        const [rows] = await db.query('SELECT * FROM emails WHERE belongs_to=?', [email]);
+        const [rows] = await db.query('SELECT * FROM emails WHERE belongs_to=? ORDER BY uid ASC', [email]);
+
+        return rows;
+    }
+
+    async getUsersEmailsNoContent(email) {
+        const [rows] = await db.query('SELECT email_id, belongs_to, mail_to, mail_from, name_from, reply_to, bcc, cc, mail_id, message_id, subject, attachments, html_format, time, email_references, mail_box, flags, recent, uid, in_reply_to, mime_version, charset, content_type, received, boundary, headers FROM emails WHERE belongs_to=? ORDER BY uid ASC', [email]);
+
+        return rows;
+    }
+
+    async getMailboxEmailsNoContent(email, mailbox_id) {
+        const [rows] = await db.query('SELECT email_id, belongs_to, mail_to, mail_from, name_from, reply_to, bcc, cc, mail_id, message_id, subject, attachments, html_format, time, email_references, mail_box, flags, recent, uid, in_reply_to, mime_version, charset, content_type, received, boundary, headers FROM emails WHERE belongs_to=? AND mail_box=? ORDER BY uid ASC', [email, mailbox_id]);
+
+        return rows;
+    }
+
+    async getMailboxEmails(email, mailbox_id) {
+        const [rows] = await db.query('SELECT * FROM emails WHERE belongs_to=? AND mail_box=? ORDER BY uid ASC', [email, mailbox_id]);
 
         return rows;
     }

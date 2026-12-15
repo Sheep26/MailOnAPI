@@ -12,8 +12,7 @@ export class SearchCommand extends Command {
             return this.connection.send(`${tag} NO Select a mailbox first`);
 
         try {
-            const emails = await this.database.getUsersEmails(this.connection.user.email);
-            const mailboxEmails = emails.filter(email => email.mail_box === this.connection.mailbox.uid).sort((a, b) => Number(a.uid) - Number(b.uid));
+            const mailboxEmails = await this.database.getMailboxEmailsNoContent(this.connection.user.email, this.connection.mailbox.uid);
 
             let criteria = this.flattenArgs(args);
             let selectedEmails = mailboxEmails;
@@ -22,7 +21,7 @@ export class SearchCommand extends Command {
                 const sequenceSet = this.parseNumberSet(criteria.shift(), mailboxEmails, /*uid*/ false); // HERE
 
                 selectedEmails = mailboxEmails.filter((email, index) => {
-                    const value = /*uid*/ false ? Number(email.uid) : index + 1; // HERE
+                    const value = index + 1;
 
                     return this.numberSetContains(sequenceSet, value);
                 });
