@@ -157,7 +157,7 @@ export class SearchCommand extends Command {
                     return async email => {
                         const content = await this.database.getEmailContent(email.email_id);
 
-                        this.contains(content, value);
+                        return this.contains(content, value);
                     }
                 }
 
