@@ -12,28 +12,37 @@ export class StoreCommand extends Command {
         const uid = options.uid ?? false;
         const sequence = args[0];
         const action = args[1];
-        const flags = args[2].map(flag => this.capitalizeFlag(flag));
+        const flags = [...new Set(args[2].map(flag => this.capitalizeFlag(flag)))];
 
-        const emails = await this.database.getUsersEmails(this.connection.user.email);
-        const mailboxEmails = emails.filter(email => email.mail_box === this.connection.mailbox.uid).sort((a, b) => a.uid - b.uid);
+        const mailboxEmails = await this.database.getMailboxEmailsNoContent(this.connection.user.email, this.connection.mailbox.uid);
         const selectedMails = this.selectEmails(mailboxEmails, sequence, uid);
+        const sequenceNumbers = new Map(mailboxEmails.map((email, index) => [email, index + 1]));
+
+        const actionUpper = action.toUpperCase();
+        const add = actionUpper.startsWith("+FLAGS");
+        const remove = actionUpper.startsWith("-FLAGS");
+        const silent = actionUpper.endsWith(".SILENT");
 
         for (let email of selectedMails) {
+            const emailFlags = new Set(email.flags.map(flag => this.capitalizeFlag(flag)));
+
             for (let flag of flags) {
-                if (action.toUpperCase().startsWith("+FLAGS")) {
-                    if (!this.hasFlag(email, flag))
-                        await this.database.addFlag(email.mail_id, this.connection.user.email, flag);
-                } else if (action.toUpperCase().startsWith("-FLAGS")) {
-                    if (this.hasFlag(email, flag))
-                        await this.database.removeFlag(email.mail_id, this.connection.user.email, flag);
+                if (add && !emailFlags.has(flag)) {
+                    emailFlags.add(flag);
+
+                    await this.database.addFlag(email.mail_id, this.connection.user.email, flag);
+                } else if (remove && emailFlags.has(flag)) {
+                    emailFlags.delete(flag);
+
+                    await this.database.removeFlag(email.mail_id, this.connection.user.email, flag);
                 }
             }
 
-            if (!action.toUpperCase().endsWith(".SILENT")) {
-                const email_updated = await this.database.getEmail(email.mail_id, this.connection.user.email);
-                const email_sequence = await this.connection.database.getEmailIndex(this.connection.user.email, email.mail_id, email.mail_box);
+            if (!silent) {
+                const new_flags = await this.database.getEmailFlagsFromMailbox(email.mail_id, this.connection.user.email, this.connection.mailbox.uid);
+                const email_sequence = sequenceNumbers.get(email);
 
-                this.connection.send(`* ${email_sequence} FETCH (FLAGS (${email_updated.flags.join(' ')}))`);
+                this.connection.send(`* ${email_sequence} FETCH (FLAGS (${new_flags.join(' ')}))`);
             }
         }
 

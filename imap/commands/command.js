@@ -110,7 +110,9 @@ export class Command {
     }
 
     hasFlag(email, flag) {
-        return email.flags.map(x => this.capitalizeFlag(x)).includes(this.capitalizeFlag(flag));
+        const normalized = this.capitalizeFlag(flag);
+
+        return email.flags.some(x => this.capitalizeFlag(x) === normalized);
     }
 
     capitalize(str) {
