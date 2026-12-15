@@ -104,9 +104,6 @@ async function moveEmail(mail_id, event) {
 }
 
 async function loadInbox() {
-    const emails_req = await fetch(`/api/get_emails`);
-    const emails = await emails_req.json();
-
     const inbox = document.getElementById("inbox");
 
     const mail_box = urlSearchParams.get('mail_box') ? await async function() {
@@ -121,7 +118,10 @@ async function loadInbox() {
         return box;
     }();
 
-    const mail_box_emails = emails.filter((email) => email.mail_box == mail_box.uid && !email.flags.includes("\\Deleted"));
+    const emails_req = await fetch(`/api/get_emails?mailbox=${email.mail_box}`);
+    const emails = await emails_req.json();
+
+    const mail_box_emails = emails.filter((email) => !email.flags.includes("\\Deleted"));
 
     document.getElementById('mailbox-text').innerText = mail_box.name;
     document.getElementById(`${mail_box.uid}-side-element`).classList.add('open-box');

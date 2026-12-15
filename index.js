@@ -89,11 +89,12 @@ app.post('/api/valid_login', async (req, res) => {
 
 app.get('/api/get_emails', async (req, res) => {
     const session = await sessionManager.getSession(req.cookies.session);
+    const mailbox = req.query.mailbox;
 
-    if (!session)
+    if (!session || !mailbox)
         return res.sendStatus(401);
 
-    res.send(await database.getUsersEmails(session.user_id));
+    res.send(await database.getMailboxEmailsNoContent(session.user_id, mailbox));
 });
 
 app.get('/api/get_email', async (req, res) => {
