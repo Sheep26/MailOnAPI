@@ -132,7 +132,7 @@ export class DatabaseManager {
     }
 
     async getEmailFlagsFromMailbox(mail_id, email, mailbox) {
-        const [rows] = await db.query('SELECT flags FROM emails WHERE mail_id=? AND belongs_to=? mail_box=?', [mail_id, email, mailbox]);
+        const [rows] = await db.query('SELECT flags FROM emails WHERE mail_id=? AND belongs_to=? AND mail_box=?', [mail_id, email, mailbox]);
 
         if (rows.length > 0)
             return rows[0].flags;
