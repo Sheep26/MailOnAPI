@@ -17,7 +17,7 @@ export class CopyCommand extends Command {
         const selectedMails = this.selectEmails(mailboxEmails, sequence, uid);
 
         for (let email of selectedMails) {
-            const content = await this.database.getEmailContent(email_id);
+            const content = await this.database.getEmailContent(email.email_id);
             const mail_id = crypto.randomBytes(8).readUInt32BE();
 
             await this.database.addEmail({
