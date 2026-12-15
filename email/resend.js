@@ -114,6 +114,7 @@ export class EmailResend extends Email {
             throw new InvalidBodyError(`Body invalid: ${JSON.stringify(body)}`);
 
         const { data, error } = await this.resend.emails.receiving.get(body.data.email_id);
+        let target_mailbox = "Inbox";
 
         if (error)
             throw new ResendError(`Error recieving email status code ${error.statusCode} ${error.message}`, error.statusCode);
@@ -127,6 +128,14 @@ export class EmailResend extends Email {
                 if (error instanceof SyntaxError)
                     references = [references];
             }
+
+        for (const [key, value] of Object.entries(data.authentication ?? {})) {
+            if (value != "pass") {
+                target_mailbox = "Spam";
+
+                console.warn(`Email ${data.id} from ${data.headers.from} has failed ${key}, moving to spam`);
+            }
+        }
 
         for (let to of data.to) {
             const user = await this.database.getUser(to);
@@ -145,7 +154,7 @@ export class EmailResend extends Email {
                 continue;
             }
 
-            const mailbox = await this.database.getMailBox(to, 'Inbox');
+            const mailbox = await this.database.getMailBox(to, target_mailbox);
 
             if (!mailbox)
                 continue;
