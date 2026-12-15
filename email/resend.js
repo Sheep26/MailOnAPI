@@ -17,7 +17,6 @@ export class EmailResend extends Email {
         });
 
         console.log(`Email ${data.id} has been sent`);
-
         const mailbox = await this.database.getMailBox(user.email, 'Sent');
 
         if (mailbox)

@@ -113,6 +113,15 @@ export class DatabaseManager {
         return rows;
     }
 
+    async getEmailContent(email_id) {
+        const [rows] = await db.query('SELECT content FROM emails WHERE email_id=?', [email_id]);
+
+        if (!rows.length)
+            return null;
+
+        return rows[0].content;
+    }
+
     async getEmail(mail_id, email) {
         const [rows] = await db.query('SELECT * FROM emails WHERE mail_id=? AND belongs_to=?', [mail_id, email]);
 

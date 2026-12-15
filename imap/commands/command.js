@@ -146,55 +146,43 @@ export class Command {
     }
 
     createRawHeaders(email) {
-        let message = "";
+        const headers = [];
+        const existing = new Set();
 
-        for (let [key, value] of Object.entries(email.headers))
-            if (key.toLowerCase() !== "content-type" && key.toLowerCase() !== "content-transfer-encoding")
-                message += `${this.capitalizeSeparated(key)}: ${value}\r\n`;
+        for (const [key, value] of Object.entries(email.headers)) {
+            const lower = key.toLowerCase();
+            existing.add(lower);
 
-        if (!this.checkInHeaders(message, 'from'))
-            message += `From: ${email.mail_from}\r\n`;
+            if (lower !== "content-type" && lower !== "content-transfer-encoding")
+                headers.push(`${this.capitalizeSeparated(key)}: ${value}\r\n`);
+        }
 
-        if (!this.checkInHeaders(message, 'to'))
-            message += `To: ${email.mail_to.join(",")}\r\n`;
+        const addIfMissing = (key, value) => {
+            if (!existing.has(key) && value != null) {
+                headers.push(`${this.capitalizeSeparated(key)}: ${value}\r\n`);
 
-        if (!this.checkInHeaders(message, 'reply-to') && email.reply_to)
-            message += `Reply-To: ${email.reply_to.join(",")}\r\n`;
+                existing.add(key);
+            }
+        };
 
-        if (!this.checkInHeaders(message, 'cc') && email.cc && email.cc.length)
-            message += `Cc: ${email.cc.join(", ")}\r\n`;
+        addIfMissing("from", email.mail_from);
+        addIfMissing("to", email.mail_to?.join(", "));
+        addIfMissing("reply-to", email.reply_to?.join(", "));
+        addIfMissing("cc", email.cc?.join(", "));
+        addIfMissing("bcc", email.bcc?.join(", "));
+        addIfMissing("subject", email.subject);
+        addIfMissing("message-id", email.message_id);
+        addIfMissing("date", new Date(Number(email.time)).toUTCString());
+        addIfMissing("priority", email.priority);
+        addIfMissing("references", email.email_references);
+        addIfMissing("in-reply-to", email.in_reply_to);
+        addIfMissing("received", email.received);
+        addIfMissing("mime-version", email.mime_version);
 
-        if (!this.checkInHeaders(message, 'bcc') && email.bcc && email.bcc.length)
-            message += `Bcc: ${email.bcc.join(", ")}\r\n`;
+        headers.push(`Content-Type: ${email.content_type}; charset=${email.charset ?? "utf-8"}${email.content_type.startsWith("multipart") ? `; boundary="${email.boundary}"` : ""}\r\n`);
+        headers.push(`Content-Transfer-Encoding: ${this.getContentTransferEncoding(email)}\r\n`);
 
-        if (!this.checkInHeaders(message, 'subject'))
-            message += `Subject: ${email.subject}\r\n`;
-
-        if (!this.checkInHeaders(message, 'message-id') && email.message_id)
-            message += `Message-ID: ${email.message_id}\r\n`;
-
-        if (!this.checkInHeaders(message, 'date'))
-            message += `Date: ${new Date(Number(email.time)).toUTCString()}\r\n`;
-
-        if (!this.checkInHeaders(message, 'priority') && email.priority)
-            message += `Priority: ${email.priority}\r\n`;
-
-        if (!this.checkInHeaders(message, 'references') && email.email_references)
-            message += `References: ${email.email_references}\r\n`;
-
-        if (!this.checkInHeaders(message, 'in-reply-to') && email.in_reply_to)
-            message += `In-Reply-To: ${email.in_reply_to}\r\n`;
-
-        if (!this.checkInHeaders(message, 'received') && email.received)
-            message += `Received: ${email.received}\r\n`;
-
-        if (!this.checkInHeaders(message, 'received'))
-            message += `MIME-Version: ${email.mime_version}\r\n`;
-
-        message += `Content-Type: ${email.content_type}; charset=${email.charset ?? 'utf-8'}${email.content_type.startsWith("multipart") ? `; boundary="${email.boundary}"` : ''}\r\n`;
-        message += `Content-Transfer-Encoding: ${this.getContentTransferEncoding(email)}\r\n`;
-
-        return message;
+        return headers.join("") + "\r\n";
     }
 
     async createRawEmail(email) {
