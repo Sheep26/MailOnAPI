@@ -48,7 +48,7 @@ export class DatabaseManager {
         const boundary = context.boundary ?? this.randStr(28);
         const headers = context.headers ?? {};
         const date = new Date(context.date).getTime() ?? Date.now();
-        const authentication = context.authentication;
+        const authentication = context.authentication ?? null;
 
         const mailbox = await this.getMailBoxUID(belongs_to, mail_box);
 
