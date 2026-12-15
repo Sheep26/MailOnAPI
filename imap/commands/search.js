@@ -115,6 +115,9 @@ export class SearchCommand extends Command {
                 case "RECENT":
                     return email => email.recent == 1;
 
+                case "NEW":
+                    return email => email.recent == 1 && !this.hasFlag(email, "\\Seen");
+
                 case "OLD":
                     return email => email.recent != 1;
 
@@ -150,16 +153,19 @@ export class SearchCommand extends Command {
 
                 case "BODY": {
                     const value = this.readArgument(criteria, () => position++);
-                    const content = await this.database.getEmailContent(email.email_id);
 
-                    return email => this.contains(content, value);
+                    return async email => {
+                        const content = await this.database.getEmailContent(email.email_id);
+
+                        this.contains(content, value);
+                    }
                 }
 
                 case "TEXT": {
                     const value = this.readArgument(criteria, () => position++);
-                    const content = await this.database.getEmailContent(email.email_id);
 
-                    return email => {
+                    return async email => {
+                        const content = await this.database.getEmailContent(email.email_id);
                         const fields = [email.mail_from, email.mail_to, email.subject, content];
 
                         return fields.some(field => this.contains(field, value));
@@ -201,14 +207,14 @@ export class SearchCommand extends Command {
                 case "NOT": {
                     const criterion = await parseCriterion();
 
-                    return email => !criterion(email);
+                    return async email => !(await criterion(email));
                 }
 
                 case "OR": {
                     const left = await parseCriterion();
                     const right = await parseCriterion();
 
-                    return email => left(email) || right(email);
+                    return async email => (await left(email)) || (await right(email));
                 }
 
                 case "BEFORE": {
