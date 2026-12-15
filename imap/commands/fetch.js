@@ -22,12 +22,13 @@ export class FetchCommand extends Command {
 
         const sequenceNumbers = new Map(mailboxEmails.map((email, index) => [email, index + 1]));
         const bodyMatch = dataItem.match(/BODY(?:\.PEEK)?\[((?:\d+|\d+\.\d+)|TEXT|HEADER|HEADER\.FIELDS|HEADER\.FIELDS\.NOT|)(?:\s*\(\s*([^)]*?)\s*\)\s*)?\](?:<(\d+)(?:\.(\d+))?>)?/i);
+        const needsContent = /\bRFC822(?:\.SIZE)?\b/i.test(dataItem) || /\bBODY(?:\.PEEK)?\[\s*(?:|\d+(?:\.\d+)*|TEXT)\s*\]/i.test(dataItem);
 
         for (const email of selectedEmails) {
             let content = null;
             let raw = null;
 
-            if (/\bRFC822(?:\.SIZE)?\b|\bBODY(?:\.PEEK)?\[/i.test(dataItem)) {
+            if (needsContent) {
                 content = await this.database.getEmailContent(email.email_id);
                 email.content = content;
 
@@ -70,7 +71,7 @@ export class FetchCommand extends Command {
                     responseParts.push({type: "literal", name: hasPartial ? `BODY[TEXT]<${start}>` : "BODY[TEXT]", data: text, size});
                 } else if (req == "HEADER") {
                     const headers = this.createRawHeaders(email);
-                    const hasPartial = bodyMatch[4] !== undefined;
+                    const hasPartial = bodyMatch[3] !== undefined;
                     const start = hasPartial ? Number(bodyMatch[3]) : 0;
 
                     const requestedLength = bodyMatch[3] !== undefined ? Number(bodyMatch[4]) : Buffer.byteLength(headers, "utf8") - start;
