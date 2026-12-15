@@ -14,17 +14,15 @@ export class SelectCommand extends Command {
         if (!mailbox)
             return this.connection.send(`${tag} NO Mailbox does not exist`);
 
-        const emails = await this.database.getUsersEmails(this.connection.user.email);
-        const filtered_emails = emails.filter(email => email.mail_box == mailbox.uid);
-
-        const recent = filtered_emails.filter(email => email.recent);
-        const unreadIndex = filtered_emails.findIndex(email => !this.hasFlag(email, "\\Seen"));
+        const emails = await this.database.getMailboxEmailsNoContent(this.connection.user.email, mailbox.uid);
+        const recent = emails.filter(email => email.recent);
+        const unreadIndex = emails.findIndex(email => !this.hasFlag(email, "\\Seen"));
 
         this.connection.mailbox = mailbox;
         this.connection.state = STATES.SELECTED;
         this.connection.readonly = false;
 
-        this.connection.send(`* ${filtered_emails.length} EXISTS`);
+        this.connection.send(`* ${emails.length} EXISTS`);
         this.connection.send(`* ${recent.length} RECENT`);
 
         if (unreadIndex !== -1)
