@@ -28,11 +28,10 @@ export class StatusCommand extends Command {
         const requested = args[1];
 
         const mailbox = await this.database.getMailBox(this.connection.user.email, requested_mailbox);
-        const emails = await this.database.getUsersEmails(this.connection.user.email);
-        const filtered_emails = emails.filter(email => email.mail_box == mailbox.uid);
+        const emails = await this.database.getMailboxEmailsNoContent(this.connection.user.email, mailbox.uid);
 
-        const unread = filtered_emails.filter(email => !email.flags.includes("\\Seen"));
-        const recent = filtered_emails.filter(email => email.recent);
+        const unread = emails.filter(email => !email.flags.includes("\\Seen"));
+        const recent = emails.filter(email => email.recent);
 
         let message = `* STATUS "${requested_mailbox}" (`;
         let index = 0;
@@ -43,7 +42,7 @@ export class StatusCommand extends Command {
             if (!handler)
                 return this.connection.send(`${tag} BAD Invalid Arguments`);
 
-            index++;message += `${requested_data.toUpperCase()} ${handler(mailbox, filtered_emails, unread, recent)}${index != requested.length ? " " : ""}`;
+            index++;message += `${requested_data.toUpperCase()} ${handler(mailbox, emails, unread, recent)}${index != requested.length ? " " : ""}`;
         }
 
         message += ")";
