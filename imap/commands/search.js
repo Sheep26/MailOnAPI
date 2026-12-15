@@ -150,15 +150,17 @@ export class SearchCommand extends Command {
 
                 case "BODY": {
                     const value = this.readArgument(criteria, () => position++);
+                    const content = this.database.getEmailContent(email.email_id);
 
-                    return email => this.contains(email.content, value);
+                    return email => this.contains(content, value);
                 }
 
                 case "TEXT": {
                     const value = this.readArgument(criteria, () => position++);
+                    const content = this.database.getEmailContent(email.email_id);
 
                     return email => {
-                        const fields = [email.mail_from, email.mail_to, email.subject, email.content];
+                        const fields = [email.mail_from, email.mail_to, email.subject, content];
 
                         return fields.some(field => this.contains(field, value));
                     };
@@ -288,7 +290,14 @@ export class SearchCommand extends Command {
             predicates.push(await parseCriterion());
         }
 
-        return emails.filter(email => predicates.every(predicate => predicate(email)));
+        const results = await Promise.all(
+        emails.map(async email => {
+            const matches = await Promise.all(predicates.map(predicate => predicate(email)));
+
+            return matches.every(Boolean);
+        }));
+
+        return emails.filter((_, index) => results[index]);
     }
 
     getEmailHeader(email, field) {
