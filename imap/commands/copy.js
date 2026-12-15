@@ -13,11 +13,11 @@ export class CopyCommand extends Command {
 
         const target_mailbox = await this.database.getMailBox(this.connection.user.email, target_mailbox_name);
 
-        const emails = await this.database.getUsersEmails(this.connection.user.email);
-        const mailboxEmails = emails.filter(email => email.mail_box === this.connection.mailbox.uid).sort((a, b) => a.uid - b.uid);
+        const mailboxEmails = await this.database.getMailboxEmailsNoContent(this.connection.user.email, this.connection.mailbox.uid);
         const selectedMails = this.selectEmails(mailboxEmails, sequence, uid);
 
         for (let email of selectedMails) {
+            const content = await this.database.getEmailContent(email_id);
             const mail_id = crypto.randomBytes(8).readUInt32BE();
 
             await this.database.addEmail({
@@ -34,7 +34,7 @@ export class CopyCommand extends Command {
                 message_id: email.message_id,
                 html_format: email.html_format,
                 subject: email.subject,
-                content: email.content,
+                content: content,
                 attachments: email.attachments,
                 references: email.references,
                 mail_box: target_mailbox.uid,
