@@ -129,6 +129,12 @@ export class EmailResend extends Email {
                     references = [references];
             }
 
+        if (!data.authentication) {
+            target_mailbox = "Spam";
+
+            console.warn(`Email ${data.id} from ${data.headers.from} is missing authentication data, moving to spam`);
+        }
+
         for (const [key, value] of Object.entries(data.authentication ?? {})) {
             if (value != "pass") {
                 target_mailbox = "Spam";
