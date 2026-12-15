@@ -118,7 +118,7 @@ async function loadInbox() {
         return box;
     }();
 
-    const emails_req = await fetch(`/api/get_emails?mailbox=${email.mail_box}`);
+    const emails_req = await fetch(`/api/get_emails?mailbox=${mail_box.uid}`);
     const emails = await emails_req.json();
 
     const mail_box_emails = emails.filter((email) => !email.flags.includes("\\Deleted"));
