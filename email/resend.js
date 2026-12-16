@@ -224,7 +224,7 @@ export class EmailResend extends Email {
             body += `\r\n${html}\r\n`;
         }
 
-        if (text) {
+        if (text && !html) {
             body += `--${boundary}\r\n`;
             body += `Content-Type: text/plain; charset='utf-8'\r\n`;
             body += `Content-Transfer-Encoding: 8bit\r\n`;
