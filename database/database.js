@@ -188,7 +188,7 @@ export class DatabaseManager {
     }
 
     async getMarkedDeleted(email) {
-        const [rows] = await db.query(`SELECT * FROM emails WHERE belongs_to=? AND JSON_CONTAINS(flags, ?)`, [email, JSON.stringify('\\Deleted')]);
+        const [rows] = await db.query(`SELECT email_id, belongs_to, mail_id, message_id, mail_box, flags, uid FROM emails WHERE belongs_to=? AND JSON_CONTAINS(flags, ?)`, [email, JSON.stringify('\\Deleted')]);
 
         return rows;
     }
