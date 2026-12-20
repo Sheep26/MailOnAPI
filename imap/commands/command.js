@@ -131,11 +131,11 @@ export class Command {
     }
 
     getContentTransferEncoding(email) {
-        const charset = email.charset ?? 'utf-8';
+        /* const charset = email.charset ?? 'utf-8';
 
         for (const [encoding, charsets] of Object.entries(config.encodings))
             if (charsets.includes(charset.toLowerCase()))
-                return encoding;
+                return encoding; */
 
         return "quoted-printable";
     }

@@ -215,18 +215,18 @@ export class EmailResend extends Email {
         if (!content_type?.startsWith("multipart") && attachments?.length == 0)
             return content_type == "text/plain" ? text : html;
 
-        let body = `This is a multipart message in mime format.\r\n\r\n`;
+        let body = `This is a multipart message in mime format.\r\n`;
 
         if (html) {
             body += `--${boundary}\r\n`;
-            body += `Content-Type: text/html; charset='utf-8'\r\n`;
+            body += `Content-Type: text/html; charset=UTF-8\r\n`;
             body += `Content-Transfer-Encoding: 8bit\r\n`;
             body += `\r\n${html}\r\n`;
         }
 
-        if (text && !html) {
+        if (text && html) {
             body += `--${boundary}\r\n`;
-            body += `Content-Type: text/plain; charset='utf-8'\r\n`;
+            body += `Content-Type: text/plain; charset=UTF-8\r\n`;
             body += `Content-Transfer-Encoding: 8bit\r\n`;
             body += `\r\n${text}\r\n`;
         }
