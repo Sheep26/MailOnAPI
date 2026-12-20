@@ -160,7 +160,7 @@ export class Command {
         }
 
         const addIfMissing = (key, value) => {
-            if (!existing.has(key) && value != null) {
+            if (!existing.has(key) && value) {
                 headers.push(`${this.capitalizeSeparated(key)}: ${value}`);
 
                 existing.add(key);
