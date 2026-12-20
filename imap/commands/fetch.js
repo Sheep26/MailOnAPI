@@ -22,7 +22,7 @@ export class FetchCommand extends Command {
 
         const sequenceNumbers = new Map(mailboxEmails.map((email, index) => [email, index + 1]));
         const bodyMatch = dataItem.match(/BODY(?:\.PEEK)?\[((?:\d+|\d+\.\d+)|TEXT|HEADER|HEADER\.FIELDS|HEADER\.FIELDS\.NOT|)(?:\s*\(\s*([^)]*?)\s*\)\s*)?\](?:<(\d+)(?:\.(\d+))?>)?/i);
-        const needsContent = /\bRFC822(?:\.SIZE)?\b/i.test(dataItem) || /\bBODY(?:\.PEEK)?\[\s*(?:|\d+(?:\.\d+)*|TEXT)\s*\]/i.test(dataItem);
+        const needsContent = /\bRFC822(?:\.SIZE)?\b/i.test(dataItem) || /\bBODY(?:\.PEEK)?\[\s*(?:|\d+(?:\.\d+)*|TEXT)\s*\]/i.test(dataItem) || /\bBODYSTRUCTURE\b/i.test(dataItem);
 
         for (const email of selectedEmails) {
             let content = null;
@@ -162,7 +162,18 @@ export class FetchCommand extends Command {
             }
 
             if (/\bBODYSTRUCTURE\b/i.test(dataItem)) {
-                // TODO
+                const contentType = email.content_type || "text/plain";
+                const boundary = email.boundary || this.getMimeParameter(contentType, "boundary");
+                let structure;
+
+                if (contentType.toLowerCase().startsWith("multipart/")) {
+                    const parts = this.parseMimeParts(email.content, boundary);
+
+                    structure = this.serializeMultipartStructure(parts, contentType, email.headers || {});
+                } else
+                    structure = this.serializeSinglePartStructure({ headers: email.headers || {}, content: email.content || "", contentType, parts: [] });
+
+                responseParts.push(`BODYSTRUCTURE ${structure}`);
             }
 
             this.connection.sendRaw(`* ${sequenceNumber} FETCH (`);
@@ -324,5 +335,120 @@ export class FetchCommand extends Command {
         }
 
         return current;
+    }
+
+    getMimeParameter(value, parameter) {
+        if (!value)
+            return null;
+
+        const escaped = parameter.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+        const match = value.match(new RegExp(`(?:^|;)\\s*${escaped}\\s*=\\s*(?:"((?:\\\\.|[^"])*)"|([^;\\s]*))`, "i"));
+
+        if (!match)
+            return null;
+
+        return (match[1] ?? match[2] ?? "").replace(/\\(.)/g, "$1");
+    }
+
+    getMimeType(contentType) {
+        const match = (contentType || "text/plain").match(/^\s*([^/;\s]+)\s*\/\s*([^;\s]+)/);
+
+        if (!match)
+            return ["text", "plain"];
+
+        return [match[1].toLowerCase(), match[2].toLowerCase()];
+    }
+
+    getMimeParameters(contentType) {
+        const parameters = [];
+        const parameterRegex = /;\s*([^=;\s]+)\s*=\s*(?:"((?:\\.|[^"])*)"|([^;\s]*))/g;
+        let match;
+
+        while ((match = parameterRegex.exec(contentType || "")) !== null) {
+            const name = match[1].toUpperCase();
+            const value = (match[2] ?? match[3] ?? "").replace(/\\(.)/g, "$1");
+
+            parameters.push(this.quoteIMAP(name), this.quoteIMAP(value));
+        }
+
+        return parameters.length ? `(${parameters.join(" ")})` : "NIL";
+    }
+
+    getMimeDisposition(headers) {
+        const disposition = headers["content-disposition"] || headers["Content-Disposition"];
+
+        if (!disposition)
+            return "NIL";
+
+        const type = disposition.split(";")[0].trim().toUpperCase();
+        const parameters = this.getMimeParameters(disposition.slice(disposition.indexOf(";") + 1));
+
+        return `(${this.quoteIMAP(type)} ${parameters})`;
+    }
+
+    getMimeHeader(headers, name) {
+        const key = Object.keys(headers || {}).find(key => key.toLowerCase() === name.toLowerCase());
+
+        return key ? headers[key] : null;
+    }
+
+    countMimeLines(content) {
+        if (!content)
+            return 0;
+
+        return content.split(/\r\n|\n|\r/).length;
+    }
+
+    serializeSinglePartStructure(part) {
+        const headers = part.headers || {};
+        const content = part.content || "";
+        const contentType = this.getMimeHeader(headers, "content-type") || part.contentType || "text/plain";
+
+        const [type, subtype] = this.getMimeType(contentType);
+        const parameters = this.getMimeParameters(contentType);
+        const contentId = this.getMimeHeader(headers, "content-id");
+
+        const description = this.getMimeHeader(headers, "content-description");
+        const encoding = this.getMimeHeader(headers, "content-transfer-encoding") || "7bit";
+        const octets = Buffer.byteLength(content, "utf8");
+
+        const id = contentId ? this.quoteIMAP(contentId.replace(/^<|>$/g, "")) : "NIL";
+        const desc = description ? this.quoteIMAP(description) : "NIL";
+
+        const encoded = this.quoteIMAP(encoding.toUpperCase());
+        const fields = [this.quoteIMAP(type), this.quoteIMAP(subtype), parameters, id, desc, encoded, octets];
+
+        if (type === "text")
+            fields.push(this.countMimeLines(content));
+
+        fields.push("NIL");
+        fields.push(this.getMimeDisposition(headers));
+
+        const language = this.getMimeHeader(headers, "content-language");
+        fields.push(language ? this.quoteIMAP(language) : "NIL");
+
+        const location = this.getMimeHeader(headers, "content-location");
+        fields.push(location ? this.quoteIMAP(location) : "NIL");
+        return `(${fields.join(" ")})`;
+    }
+
+    serializeMultipartStructure(parts, contentType, headers = {}) {
+        const serializedParts = parts.map(part => {
+            const partType = this.getMimeHeader(part.headers, "content-type") || part.contentType || "text/plain";
+            const [type] = this.getMimeType(partType);
+
+            if (type === "multipart")
+                return this.serializeMultipartStructure(part.parts || [], partType, part.headers);
+
+            return this.serializeSinglePartStructure(part);
+        });
+
+        const [, subtype] = this.getMimeType(contentType);
+        const parameters = this.getMimeParameters(contentType);
+        const disposition = this.getMimeDisposition(headers);
+
+        const language = this.getMimeHeader(headers, "content-language");
+        const location = this.getMimeHeader(headers, "content-location");
+        return `(${[...serializedParts, this.quoteIMAP(subtype), parameters, disposition, language ? this.quoteIMAP(language) : "NIL", location ? this.quoteIMAP(location) : "NIL"].join(" ")})`;
     }
 }

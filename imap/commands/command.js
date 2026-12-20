@@ -196,4 +196,11 @@ export class Command {
     randStr(len) {
         return crypto.randomBytes(len).toString('base64url').slice(0, len);
     }
+
+    quoteIMAP(value) {
+        if (value === null || value === undefined)
+            return "NIL";
+
+        return `"${String(value).replace(/\\/g, "\\\\").replace(/"/g, '\\"').replace(/[\r\n]/g, " ")}"`;
+    }
 }
