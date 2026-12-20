@@ -581,10 +581,10 @@ export class FetchCommand extends Command {
     }
 
     createBodyStructure(raw) {
+        const contentType = headers["content-type"] || "text/plain";
+
         const { headers, body } = this.parseRawEmail(raw);
         const [type] = this.getMimeType(contentType);
-
-        const contentType = headers["content-type"] || "text/plain";
 
         if (type === "multipart") {
             const boundary = this.getMimeParameter(contentType, "boundary");
