@@ -186,7 +186,7 @@ export class Command {
         headers.push(`Content-Type: ${contentType}; charset=${email.charset ?? "utf-8"}${contentType.startsWith("multipart") ? `; boundary="${email.boundary}"` : ""}\r\n`);
         addIfMissing('content-transfer-encoding', this.getContentTransferEncoding(email));
 
-        return headers.join("") + "\r\n";
+        return headers.join("");
     }
 
     async createRawEmail(email) {
