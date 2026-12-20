@@ -16,14 +16,6 @@ export class DatabaseManager {
         return crypto.randomBytes(len).toString('base64url').slice(0, len);
     }
 
-    getContentTransferEncoding(charset='utf-8') {
-        for (const [encoding, charsets] of Object.entries(config.encodings))
-            if (charsets.includes(charset.toLowerCase()))
-                return encoding;
-
-        return "quoted-printable";
-    }
-
     async addEmail(context={}) {
         // belongs_to, to, from, reply_to, bcc, cc, mail_id, message_id, html_format, subject, content, references, mail_box, flags=[], in_reply_to=null, mime_version=null, charset='utf-8', content_type="text/plain", received=null, boundary=null, headers={}
         const belongs_to = context.belongs_to ?? null;
