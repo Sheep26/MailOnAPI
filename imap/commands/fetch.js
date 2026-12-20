@@ -216,10 +216,10 @@ export class FetchCommand extends Command {
             else if (header === "to")
                 headers.push(`To: ${email.mail_to.join(",")}`);
 
-            else if (header === "cc" && email.cc && email.cc.length > 0)
+            else if (header === "cc" && email.cc && email.cc.length)
                 headers.push(`Cc: ${email.cc.join(", ")}`);
 
-            else if (header === "bcc" && email.bcc && email.bcc.length > 0)
+            else if (header === "bcc" && email.bcc && email.bcc.length)
                     headers.push(`Bcc: ${email.bcc.join(", ")}`);
 
             else if (header === "subject" && email.subject)

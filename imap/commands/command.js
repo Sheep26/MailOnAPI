@@ -170,8 +170,13 @@ export class Command {
         addIfMissing("from", email.mail_from);
         addIfMissing("to", email.mail_to?.join(", "));
         addIfMissing("reply-to", email.reply_to?.join(", "));
-        addIfMissing("cc", email.cc?.join(", "));
-        addIfMissing("bcc", email.bcc?.join(", "));
+
+        if (email.cc && email.cc.length)
+            addIfMissing("cc", email.cc?.join(", "));
+
+        if (email.bcc && email.bcc.length)
+            addIfMissing("bcc", email.bcc?.join(", "));
+
         addIfMissing("subject", email.subject);
         addIfMissing("message-id", email.message_id);
         addIfMissing("date", new Date(Number(email.time)).toUTCString());
