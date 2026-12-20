@@ -162,7 +162,9 @@ export class FetchCommand extends Command {
             }
 
             if (/\bBODYSTRUCTURE\b/i.test(dataItem)) {
-                
+                const structure = this.createBodyStructure(raw);
+
+                responseParts.push(`BODYSTRUCTURE ${structure}`);
             }
 
             this.connection.sendRaw(`* ${sequenceNumber} FETCH (`);
@@ -327,5 +329,270 @@ export class FetchCommand extends Command {
         }
 
         return current;
+    }
+
+    parseRawEmail(raw) {
+        if (!raw)
+            return { headers: {}, body: "" };
+
+        const separator = raw.search(/\r?\n\r?\n/);
+
+        if (separator === -1)
+            return { headers: {}, body: raw };
+
+        const separatorMatch = raw.slice(separator).match(/^\r?\n\r?\n/);
+        const separatorLength = separatorMatch[0].length;
+
+        const rawHeaders = raw.slice(0, separator);
+        const body = raw.slice(separator + separatorLength);
+
+        return { headers: this.parseMimeHeaders(rawHeaders), body };
+    }
+
+    parseMimeHeaders(rawHeaders) {
+        const headers = {};
+        const lines = rawHeaders.split(/\r?\n/);
+
+        let currentHeader = null;
+
+        for (const line of lines) {
+            if (/^[ \t]/.test(line) && currentHeader) {
+                headers[currentHeader] += ` ${line.trim()}`;
+
+                continue;
+            }
+
+            const separator = line.indexOf(":");
+
+            if (separator === -1)
+                continue;
+
+            const name = line.slice(0, separator).trim().toLowerCase();
+            const value = line.slice(separator + 1).trim();
+
+            if (!name)
+                continue;
+
+            if (Object.hasOwn(headers, name))
+                headers[name] += `, ${value}`;
+            else
+                headers[name] = value;
+
+            currentHeader = name;
+        }
+
+        return headers;
+    }
+
+    parseMimeParts(body, boundary) {
+        if (!boundary)
+            return [];
+
+        const parts = [];
+        const escapedBoundary = boundary.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+        const delimiterRegex = new RegExp(`(?:^|\\r?\\n)--${escapedBoundary}(--)?[ \\t]*(?:\\r?\\n|$)`, "g");
+        const delimiters = [];
+        let match;
+
+        while ((match = delimiterRegex.exec(body)) !== null) {
+            delimiters.push({index: match.index, end: delimiterRegex.lastIndex, closing: Boolean(match[1]) });
+
+            if (match[0].length === 0)
+                delimiterRegex.lastIndex++;
+        }
+
+        for (let i = 0; i < delimiters.length; i++) {
+            const delimiter = delimiters[i];
+
+            if (delimiter.closing)
+                break;
+
+            const next = delimiters[i + 1];
+
+            if (!next)
+                break;
+
+            let section = body.slice(delimiter.end, next.index);
+            section = section.replace(/(?:\r?\n)$/, "");
+
+            if (!section)
+                continue;
+
+            const separatorMatch = section.match(/\r?\n\r?\n/);
+
+            if (!separatorMatch)
+                continue;
+
+            const separator = separatorMatch.index;
+            const rawHeaders = section.slice(0, separator);
+            const content = section.slice(separator + separatorMatch[0].length);
+
+            const headers = this.parseMimeHeaders(rawHeaders);
+            const contentType = headers["content-type"] || "text/plain";
+
+            const childBoundary = this.getMimeParameter(contentType, "boundary");
+            const partsForChild = childBoundary ? this.parseMimeParts(content, childBoundary) : [];
+
+            parts.push({ headers, content, contentType, boundary: childBoundary, parts: partsForChild });
+        }
+
+        return parts;
+    }
+
+    getMimeParameter(value, parameter) {
+        if (!value)
+            return null;
+
+        const escaped = parameter.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+        const regex = new RegExp(`(?:^|;)\\s*${escaped}\\s*=\\s*(?:"((?:\\\\.|[^"])*)"|([^;\\s]*))`, "i");
+        const match = value.match(regex);
+
+        if (!match)
+            return null;
+
+        return (match[1] ?? match[2] ?? "").replace(/\\(.)/g, "$1");
+    }
+
+    getMimeType(contentType) {
+        const match = (contentType || "text/plain").match(/^\s*([^/;\s]+)\s*\/\s*([^;\s]+)/);
+
+        if (!match)
+            return ["text", "plain"];
+
+        return [match[1].toLowerCase(), match[2].toLowerCase()];
+    }
+
+    getMimeParameters(contentType) {
+        const parameters = [];
+        const parameterRegex = /;\s*([^=;\s]+)\s*=\s*(?:"((?:\\.|[^"])*)"|([^;\s]*))/g;
+
+        let match;
+
+        while ((match = parameterRegex.exec(contentType || "")) !== null) {
+            const name = match[1].toUpperCase();
+            const value = (match[2] ?? match[3] ?? "").replace(/\\(.)/g, "$1");
+
+            parameters.push(this.quoteIMAP(name), this.quoteIMAP(value));
+        }
+
+        return parameters.length ? `(${parameters.join(" ")})` : "NIL";
+    }
+
+    getMimeHeader(headers, name) {
+        if (!headers)
+            return null;
+
+        const key = Object.keys(headers).find(key => key.toLowerCase() === name.toLowerCase());
+
+        return key ? headers[key] : null;
+    }
+
+    getMimeDisposition(headers) {
+        const disposition = this.getMimeHeader(headers, "content-disposition");
+
+        if (!disposition)
+            return "NIL";
+
+        const separator = disposition.indexOf(";");
+        const type = (separator === -1 ? disposition : disposition.slice(0, separator)).trim().toUpperCase();
+        const parameters = separator === -1 ? "NIL" : this.getMimeParameters(disposition.slice(separator + 1));
+
+        return `(${this.quoteIMAP(type)} ${parameters})`;
+    }
+
+    countMimeLines(content) {
+        if (!content)
+            return 0;
+
+        const matches = content.match(/\r\n|\n|\r/g);
+        return matches ? matches.length + (/(?:\r\n|\n|\r)$/.test(content) ? 0 : 1) : 1;
+    }
+
+    serializeSinglePartStructure(part) {
+        const headers = part.headers || {};
+        const content = part.content || "";
+        const contentType = this.getMimeHeader(headers, "content-type") || part.contentType || "text/plain";
+
+        const [type, subtype] = this.getMimeType(contentType);
+        const parameters = this.getMimeParameters(contentType);
+        const contentId = this.getMimeHeader(headers, "content-id");
+
+        const description = this.getMimeHeader(headers, "content-description");
+        const encoding = this.getMimeHeader(headers, "content-transfer-encoding") || "7bit";
+        const octets = Buffer.byteLength(content, "utf8");
+
+        const id = contentId ? this.quoteIMAP(contentId.replace(/^<|>$/g, "")) : "NIL";
+        const desc = description ? this.quoteIMAP(description) : "NIL";
+
+        const encoded = this.quoteIMAP(encoding.toUpperCase());
+        const fields = [this.quoteIMAP(type), this.quoteIMAP(subtype), parameters, id, desc, encoded, octets];
+
+        if (type === "text")
+            fields.push(this.countMimeLines(content));
+
+        const md5 = this.getMimeHeader(headers, "content-md5");
+        fields.push(md5 ? this.quoteIMAP(md5) : "NIL");
+
+        fields.push(this.getMimeDisposition(headers));
+        const language = this.getMimeHeader(headers, "content-language");
+
+        if (language) {
+            const languages = language.split(",").map(value => value.trim());
+
+            fields.push(languages.length === 1 ? this.quoteIMAP(languages[0]) : `(${languages.map(value => this.quoteIMAP(value)).join(" ")})`);
+        } else
+            fields.push("NIL");
+
+        const location = this.getMimeHeader(headers, "content-location");
+        fields.push(location ? this.quoteIMAP(location) : "NIL");
+
+        return `(${fields.join(" ")})`;
+    }
+
+    serializeMultipartStructure(parts, contentType, headers = {}) {
+        const serializedParts = parts.map(part => {
+            const partType = this.getMimeHeader(part.headers, "content-type") || part.contentType || "text/plain";
+            const [type] = this.getMimeType(partType);
+
+            if (type === "multipart")
+                return this.serializeMultipartStructure(part.parts || [], partType, part.headers);
+
+            return this.serializeSinglePartStructure(part);
+        });
+
+        const [, subtype] = this.getMimeType(contentType);
+        const parameters = this.getMimeParameters(contentType);
+
+        const fields = [...serializedParts, this.quoteIMAP(subtype), parameters, this.getMimeDisposition(headers)];
+        const language = this.getMimeHeader(headers, "content-language");
+
+        if (language) {
+            const languages = language.split(",").map(value => value.trim());
+
+            fields.push(languages.length === 1 ? this.quoteIMAP(languages[0]) : `(${languages.map(value => this.quoteIMAP(value)).join(" ")})`);
+        } else
+            fields.push("NIL");
+
+        const location = this.getMimeHeader(headers, "content-location");
+        fields.push(location ? this.quoteIMAP(location) : "NIL");
+
+        return `(${fields.join(" ")})`;
+    }
+
+    createBodyStructure(raw) {
+        const { headers, body } = this.parseRawEmail(raw);
+        const [type] = this.getMimeType(contentType);
+
+        const contentType = headers["content-type"] || "text/plain";
+
+        if (type === "multipart") {
+            const boundary = this.getMimeParameter(contentType, "boundary");
+            const parts = this.parseMimeParts(body, boundary);
+
+            return this.serializeMultipartStructure(parts, contentType, headers);
+        }
+
+        return this.serializeSinglePartStructure({ headers, content: body, contentType, parts: [] });
     }
 }
