@@ -246,7 +246,7 @@ export class FetchCommand extends Command {
             else if (header === "content-type") {
                 const contentType = lowercaseHeaders['content-type'] || email.content_type;
 
-                headers.push(`Content-Type: ${contentType}; charset=${email.charset ?? 'utf-8'}${contentType.startsWith("multipart") ? `; boundary="${email.boundary}"` : ""}`);
+                headers.push(`Content-Type: ${contentType}; charset=${email.charset ?? 'UTF-8'}${contentType.startsWith("multipart") ? `; boundary="${email.boundary}"` : ""}`);
             }
 
             else if (header === "content-transfer-encoding")

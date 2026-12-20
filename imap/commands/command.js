@@ -183,7 +183,7 @@ export class Command {
 
         const contentType = lowercaseHeaders['content-type'] || email.content_type;
 
-        headers.push(`Content-Type: ${contentType}; charset=${email.charset ?? "utf-8"}${contentType.startsWith("multipart") ? `; boundary="${email.boundary}"` : ""}`);
+        headers.push(`Content-Type: ${contentType}; charset=${email.charset ?? "UTF-8"}${contentType.startsWith("multipart") ? `; boundary="${email.boundary}"` : ""}`);
         headers.push(`Content-Transfer-Encoding: ${this.getContentTransferEncoding(email)}`);
 
         return headers.join("\r\n");
