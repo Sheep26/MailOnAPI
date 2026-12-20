@@ -156,12 +156,12 @@ export class Command {
             existing.add(key);
 
             if (key !== "content-type" && key !== "content-transfer-encoding")
-                headers.push(`${this.capitalizeSeparated(key)}: ${value}\r\n`);
+                headers.push(`${this.capitalizeSeparated(key)}: ${value}`);
         }
 
         const addIfMissing = (key, value) => {
             if (!existing.has(key) && value != null) {
-                headers.push(`${this.capitalizeSeparated(key)}: ${value}\r\n`);
+                headers.push(`${this.capitalizeSeparated(key)}: ${value}`);
 
                 existing.add(key);
             }
@@ -183,10 +183,10 @@ export class Command {
 
         const contentType = lowercaseHeaders['content-type'] || email.content_type;
 
-        headers.push(`Content-Type: ${contentType}; charset=${email.charset ?? "utf-8"}${contentType.startsWith("multipart") ? `; boundary="${email.boundary}"` : ""}\r\n`);
+        headers.push(`Content-Type: ${contentType}; charset=${email.charset ?? "utf-8"}${contentType.startsWith("multipart") ? `; boundary="${email.boundary}"` : ""}`);
         headers.push(`Content-Transfer-Encoding: ${this.getContentTransferEncoding(email)}`);
 
-        return headers.join("");
+        return headers.join("\r\n");
     }
 
     async createRawEmail(email) {
