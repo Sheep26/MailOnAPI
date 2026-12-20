@@ -155,7 +155,7 @@ export class Command {
         for (const [key, value] of Object.entries(lowercaseHeaders)) {
             existing.add(key);
 
-            if (key !== "content-type")
+            if (key !== "content-type" && key !== "content-transfer-encoding")
                 headers.push(`${this.capitalizeSeparated(key)}: ${value}\r\n`);
         }
 
@@ -184,7 +184,7 @@ export class Command {
         const contentType = lowercaseHeaders['content-type'] || email.content_type;
 
         headers.push(`Content-Type: ${contentType}; charset=${email.charset ?? "utf-8"}${contentType.startsWith("multipart") ? `; boundary="${email.boundary}"` : ""}\r\n`);
-        addIfMissing('content-transfer-encoding', this.getContentTransferEncoding(email));
+        headers.push(`Content-Transfer-Encoding: ${this.getContentTransferEncoding(email)}`);
 
         return headers.join("");
     }
