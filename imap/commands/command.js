@@ -149,13 +149,13 @@ export class Command {
 
     createRawHeaders(email) {
         const headers = [];
+        const lowercaseHeaders = Object.fromEntries(Object.entries(email.headers).map(([key, value]) => [key.toLowerCase(), value]));
         const existing = new Set();
 
-        for (const [key, value] of Object.entries(email.headers)) {
-            const lower = key.toLowerCase();
-            existing.add(lower);
+        for (const [key, value] of Object.entries(lowercaseHeaders)) {
+            existing.add(key);
 
-            if (lower !== "content-type" && lower !== "content-transfer-encoding")
+            if (key !== "content-type")
                 headers.push(`${this.capitalizeSeparated(key)}: ${value}\r\n`);
         }
 
@@ -181,8 +181,10 @@ export class Command {
         addIfMissing("received", email.received);
         addIfMissing("mime-version", email.mime_version);
 
-        headers.push(`Content-Type: ${email.content_type}; charset=${email.charset ?? "utf-8"}${email.content_type.startsWith("multipart") ? `; boundary="${email.boundary}"` : ""}\r\n`);
-        headers.push(`Content-Transfer-Encoding: ${this.getContentTransferEncoding(email)}\r\n`);
+        const contentType = lowercaseHeaders['content-type'] || email.content_type;
+
+        headers.push(`Content-Type: ${contentType}; charset=${email.charset ?? "utf-8"}${contentType.startsWith("multipart") ? `; boundary="${email.boundary}"` : ""}\r\n`);
+        addIfMissing('content-transfer-encoding', this.getContentTransferEncoding(email));
 
         return headers.join("") + "\r\n";
     }
