@@ -192,7 +192,7 @@ export class Command {
     async createRawEmail(email) {
         const headers  = this.createRawHeaders(email);
 
-        return `${headers}\r\n${email.content}`;
+        return `${headers}\r\n\r\n${email.content}`;
     }
 
     randStr(len) {
