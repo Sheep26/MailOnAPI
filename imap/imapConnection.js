@@ -252,12 +252,12 @@ export class ImapConnection {
     }
 
     send(message, callback=null) {
-        console.log("S:", message);
+        // console.log("S:", message);
         this.socket.write(message + "\r\n", callback);
     }
 
     sendRaw(message, callback=null) {
-        console.log("S:", message);
+        // console.log("S:", message);
         this.socket.write(message, callback);
     }
 }
