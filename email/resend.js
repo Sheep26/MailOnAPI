@@ -257,10 +257,8 @@ export class EmailResend extends Email {
             parts.push(part);
         }
 
-        let body = parts.join("\r\n\r\n");
-
-        body += `--${boundary}--`;
-        return body;
+        parts.push(`--${boundary}--`);
+        return parts.join("\r\n\r\n");
     }
 
     async getAttatchment(email_id, attachment_id) {
