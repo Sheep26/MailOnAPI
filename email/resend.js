@@ -215,20 +215,24 @@ export class EmailResend extends Email {
         if (!content_type?.startsWith("multipart") && attachments?.length == 0)
             return content_type == "text/plain" ? text : html;
 
-        let body = `This is a multipart message in mime format.\r\n`;
+        let parts = [`This is a multipart message in mime format.`];
 
         if (html) {
-            body += `--${boundary}\r\n`;
-            body += `Content-Type: text/html; charset=UTF-8\r\n`;
-            body += `Content-Transfer-Encoding: 8bit\r\n`;
-            body += `\r\n${html}\r\n`;
+            let part = `--${boundary}\r\n`;
+            part += `Content-Type: text/html; charset=UTF-8\r\n`;
+            part += `Content-Transfer-Encoding: 8bit\r\n`;
+            part += `\r\n${html}`;
+
+            parts.push(part);
         }
 
         if (text && html) {
-            body += `--${boundary}\r\n`;
-            body += `Content-Type: text/plain; charset=UTF-8\r\n`;
-            body += `Content-Transfer-Encoding: 8bit\r\n`;
-            body += `\r\n${text}\r\n`;
+            let part = `--${boundary}\r\n`;
+            part += `Content-Type: text/plain; charset=UTF-8\r\n`;
+            part += `Content-Transfer-Encoding: 8bit\r\n`;
+            part += `\r\n${text}`;
+
+            parts.push(part);
         }
 
         /*
@@ -243,14 +247,17 @@ export class EmailResend extends Email {
         for (let attachment of attachments ?? []) {
             const buffer = Buffer.from(await this.downloadAttachment(String(mail_id), String(attachment.id)));
 
-            body += `--${boundary}\r\n`;
-            body += `Content-Type: ${attachment.content_type || "application/octet-stream"}\r\n`;
-            body += `Content-Disposition: attachment; filename="${attachment.filename}"\r\n`;
-            body += `Content-Transfer-Encoding: base64\r\n`;
+            let part = `--${boundary}\r\n`;
+            part += `Content-Type: ${attachment.content_type || "application/octet-stream"}\r\n`;
+            part += `Content-Disposition: attachment; filename="${attachment.filename}"\r\n`;
+            part += `Content-Transfer-Encoding: base64\r\n`;
 
-            body += `\r\n`;
-            body += `${buffer.toString('base64')}\r\n`;
+            part += `\r\n`;
+            part += `${buffer.toString('base64')}`;
+            parts.push(part);
         }
+
+        let body = parts.join("\r\n\r\n");
 
         body += `--${boundary}--`;
         return body;
