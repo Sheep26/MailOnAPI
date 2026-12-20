@@ -129,7 +129,7 @@ export class EmailResend extends Email {
                     references = [references];
             }
 
-        if (!data.authentication) {
+        /* if (!data.authentication) {
             target_mailbox = "Spam";
 
             console.warn(`Email ${data.id} from ${data.headers.from} is missing authentication data, moving to spam`);
@@ -141,7 +141,7 @@ export class EmailResend extends Email {
 
                 console.warn(`Email ${data.id} from ${data.headers.from} has failed ${key}, moving to spam`);
             }
-        }
+        } */
 
         for (let to of data.to) {
             const user = await this.database.getUser(to);
