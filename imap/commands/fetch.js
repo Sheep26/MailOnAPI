@@ -201,68 +201,68 @@ export class FetchCommand extends Command {
     };
 
     createRequestedHeaders(email, requestedHeaders) {
-        let headers = "";
+        let headers = [];
         const lowercaseHeaders = Object.fromEntries(Object.entries(email.headers).map(([key, value]) => [key.toLowerCase(), value]));
 
         for (const requestedHeader of requestedHeaders) {
             const header = requestedHeader.toLowerCase();
 
             if (lowercaseHeaders[header] && header !== "content-type" && header !== "content-transfer-encoding")
-                headers += `${this.capitalizeSeparated(header)}: ${lowercaseHeaders[header]}\r\n`;
+                headers.push(`${this.capitalizeSeparated(header)}: ${lowercaseHeaders[header]}`);
 
             else if (header === "from")
-                headers += `From: ${email.mail_from}\r\n`;
+                headers.push(`From: ${email.mail_from}`);
 
             else if (header === "to")
-                headers += `To: ${email.mail_to.join(",")}\r\n`;
+                headers.push(`To: ${email.mail_to.join(",")}`);
 
             else if (header === "cc" && email.cc && email.cc.length > 0)
-                headers += `Cc: ${email.cc.join(", ")}\r\n`;
+                headers.push(`Cc: ${email.cc.join(", ")}`);
 
             else if (header === "bcc" && email.bcc && email.bcc.length > 0)
-                    headers += `Bcc: ${email.bcc.join(", ")}\r\n`;
+                    headers.push(`Bcc: ${email.bcc.join(", ")}`);
 
             else if (header === "subject" && email.subject)
-                headers += `Subject: ${email.subject}\r\n`;
+                headers.push(`Subject: ${email.subject}`);
 
             else if (header === "date" && email.time)
-                headers += `Date: ${new Date(email.time).toUTCString()}\r\n`;
+                headers.push(`Date: ${new Date(email.time).toUTCString()}`);
 
             else if (header === "message-id" && email.message_id)
-                    headers += `Message-ID: ${email.message_id}\r\n`;
+                    headers.push(`Message-ID: ${email.message_id}`);
 
             else if (header === "priority" && email.priority)
-                headers += `Priority: ${email.priority}\r\n`;
+                headers.push(`Priority: ${email.priority}`);
 
             else if (header === "x-priority" && email.x_priority)
-                headers += `X-Priority: ${email.x_priority}\r\n`;
+                headers.push(`X-Priority: ${email.x_priority}`);
 
             else if (header === "references" && email.email_references)
-                headers += `References: ${email.email_references}\r\n`;
+                headers.push(`References: ${email.email_references}`);
 
             else if (header === "in-reply-to" && email.in_reply_to)
-                headers += `In-Reply-To: ${email.in_reply_to}\r\n`;
+                headers.push(`In-Reply-To: ${email.in_reply_to}`);
 
             else if (header === "content-type") {
                 const contentType = lowercaseHeaders['content-type'] || email.content_type;
 
-                headers += `Content-Type: ${contentType}; charset=${email.charset ?? 'utf-8'}${contentType.startsWith("multipart") ? `; boundary="${email.boundary}"` : ""}\r\n`;
+                headers.push(`Content-Type: ${contentType}; charset=${email.charset ?? 'utf-8'}${contentType.startsWith("multipart") ? `; boundary="${email.boundary}"` : ""}`);
             }
 
             else if (header === "content-transfer-encoding")
-                headers += `Content-Transfer-Encoding: ${this.getContentTransferEncoding(email)}\r\n`;
+                headers.push(`Content-Transfer-Encoding: ${this.getContentTransferEncoding(email)}`);
 
             else if (header === "reply-to" && email.reply_to)
-                headers += `Reply-To: ${email.reply_to}\r\n`;
+                headers.push(`Reply-To: ${email.reply_to}`);
 
             else if (header === "received" && email.received)
-                headers += `Received: ${email.received}\r\n`;
+                headers.push(`Received: ${email.received}`);
 
             else if (header === "x-received" && email.x_received)
-                headers += `X-Received: ${email.x_received}\r\n`;
+                headers.push(`X-Received: ${email.x_received}`);
         }
 
-        return headers + "\r\n";
+        return headers.join("\r\n");
     }
 
     parseMimeParts(body, boundary) {
