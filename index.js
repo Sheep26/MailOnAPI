@@ -27,9 +27,8 @@ app.use('/static', express.static('static'));
 app.use(cookieParser());
 app.use(morgan('combined'));
 
-if (config.trusted_proxies && config.trusted_proxies.length) {
-    for (let proxy of config.trusted_proxies)
-        app.set('trust proxy', proxy);
+if (config.trusted_proxies?.length) {
+    app.set('trust proxy', config.trusted_proxies);
 }
 
 app.post('/recieve', async (req, res) => {
