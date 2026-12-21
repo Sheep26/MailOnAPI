@@ -27,6 +27,11 @@ app.use('/static', express.static('static'));
 app.use(cookieParser());
 app.use(morgan('combined'));
 
+if (config.trusted_proxies && config.trusted_proxies.length) {
+    for (let proxy of config.trusted_proxies)
+        app.set('trust proxy', proxy);
+}
+
 app.post('/recieve', async (req, res) => {
     try {
         await email.handle(req.body);
